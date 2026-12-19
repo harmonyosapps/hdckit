@@ -9,9 +9,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: publish-release
-
 jobs:
   publish:
     runs-on: ubuntu-latest

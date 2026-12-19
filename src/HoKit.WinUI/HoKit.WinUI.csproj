@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>HoKit.WinUI</RootNamespace>
+    <AssemblyName>hdckit</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <!-- 打包为单个自包含 exe（内置压缩）；Assets 工具/资源保持外置目录，不进入单文件包也不压缩。 -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <WindowsAppSdkUndockedRegFreeWinRTInitialize>true</WindowsAppSdkUndockedRegFreeWinRTInitialize>
+    <!-- Assets 目录不进 PRI、不进单文件，保持外置原样复制 -->
+    <IncludeContentFilesProjectOutputGroup>false</IncludeContentFilesProjectOutputGroup>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS0169;CS0649;CS1998;CA1416</NoWarn>
+    <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+    <Version>2.2.3.0</Version>
+    <AssemblyVersion>2.2.3.0</AssemblyVersion>
+    <FileVersion>2.2.3.0</FileVersion>
+    <Product>hdckit</Product>
+    <Company>hdckit</Company>
+    <Title>hdckit</Title>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4948" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+  <Target Name="FixSingleFileBundleItems" BeforeTargets="_ComputeFilesToBundle">
+    <ItemGroup>
+      <!-- Assets 保持外置目录；源码 .xaml 不进入单文件包；改由编译后的 .xbf 参与打包。 -->
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').StartsWith('Assets'))" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.Extension)' == '.xaml'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.RelativePath)' == 'app.manifest'" />
+      <!-- hdckit 未使用 Windows App SDK 的 AI / ONNX / DirectML 组件，单文件包中剔除以减小体积 -->
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.Filename)' == 'onnxruntime' or '%(ResolvedFileToPublish.Filename)' == 'DirectML' or '%(ResolvedFileToPublish.Filename)' == 'Microsoft.ML.OnnxRuntime' or $([System.String]::Copy('%(ResolvedFileToPublish.Filename)').StartsWith('onnxruntime_providers')) or $([System.String]::Copy('%(ResolvedFileToPublish.Filename)').StartsWith('Microsoft.Windows.AI'))" />
+      <_AppXbf Include="$(TargetDir)**\*.xbf" />
+      <ResolvedFileToPublish Include="@(_AppXbf)">
+        <RelativePath>%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyExternalAssetsToPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <_ExternalAssetFiles Include="$(MSBuildProjectDirectory)\Assets\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ExternalAssetFiles)" DestinationFiles="@(_ExternalAssetFiles->'$(PublishDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
+
+

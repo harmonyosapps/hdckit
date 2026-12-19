@@ -1,0 +1,105 @@
+<Window x:Class="HoKit.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="hdckit">
+    <Grid x:Name="RootGrid" Background="{ThemeResource HkBackground}" AllowDrop="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="42" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="30" />
+        </Grid.RowDefinitions>
+
+        <!-- 自定义标题栏 -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="{ThemeResource HkSidebar}" Padding="12,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border Width="22" Height="22" CornerRadius="5" Background="{ThemeResource HkAccent}" VerticalAlignment="Center">
+                <TextBlock Text="h" FontWeight="Bold" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Grid.Column="1" Text="hdckit" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource HkText}" VerticalAlignment="Center" Margin="9,0,0,0" />
+        </Grid>
+
+        <!-- 标准 WinUI NavigationView：占满第 1 行，由 NavigationView 自己管理侧栏宽度和内容区位移 -->
+        <NavigationView x:Name="Nav" Grid.Row="1"
+                        PaneDisplayMode="Left"
+                        IsSettingsVisible="False"
+                        IsBackButtonVisible="Collapsed"
+                        IsPaneToggleButtonVisible="True"
+                        IsTitleBarAutoPaddingEnabled="False"
+                        OpenPaneLength="206"
+                        CompactPaneLength="52"
+                        SelectionChanged="Nav_SelectionChanged"
+                        Background="{ThemeResource HkBackground}">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="设备投屏" Tag="devices">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE717;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="跨端协同" Tag="synergy">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE71B;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="应用仓库" Tag="repository">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="应用重签名" Tag="signing">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8D7;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="应用解析" Tag="inspect">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE721;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="性能监控" Tag="perf">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemSeparator />
+                <NavigationViewItem Content="新手教程" Tag="guide">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE736;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="设置" Tag="settings">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="关于" Tag="about">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.PaneFooter>
+                <Button x:Name="AccountBtn" Click="AccountBtn_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Margin="4,6,4,10" Padding="10,8" Background="Transparent" BorderThickness="0"
+                        ToolTipService.ToolTip="华为开发者账号登录">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <FontIcon Glyph="&#xE77B;" FontSize="16" Foreground="{ThemeResource HkAccent}" />
+                        <StackPanel Spacing="1">
+                            <TextBlock x:Name="AccountName" Text="华为账号 · 未登录" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource HkText}" />
+                            <TextBlock x:Name="AccountSub" Text="点击登录" FontSize="10" Foreground="{ThemeResource HkTextSecondary}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+            </NavigationView.PaneFooter>
+
+            <!-- NavigationView.Content：页面内容 + Toast -->
+            <Grid Background="{ThemeResource HkBackground}">
+                <Grid x:Name="ContentHost" />
+                <InfoBar x:Name="ToastBar" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                         Margin="24,0,24,18" MinWidth="360" MaxWidth="620" IsOpen="False"
+                         IsClosable="True" />
+            </Grid>
+        </NavigationView>
+
+        <!-- 状态栏 -->
+        <Border Grid.Row="2" Background="{ThemeResource HkSidebar}" BorderBrush="{ThemeResource HkBorder}" BorderThickness="0,1,0,0" Padding="12,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <TextBlock x:Name="StatusDevices" Text="设备 0 台（USB 0 · Wi-Fi 0）" FontSize="11" Foreground="{ThemeResource HkTextSecondary}" />
+                    <TextBlock x:Name="StatusCast" Text="投屏中 0 路" FontSize="11" Foreground="{ThemeResource HkTextSecondary}" />
+                </StackPanel>
+                <TextBlock x:Name="StatusHdc" Grid.Column="1" Text="HDC —" FontSize="11" Foreground="{ThemeResource HkTextSecondary}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

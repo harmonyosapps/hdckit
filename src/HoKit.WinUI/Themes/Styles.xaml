@@ -1,0 +1,277 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#131722" />
+            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#131722" />
+            <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#131722" />
+            <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#0F1115" />
+            <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#2B3444" />
+            <SolidColorBrush x:Key="HkBackground" Color="#0F1115" />
+            <SolidColorBrush x:Key="HkSidebar" Color="#131722" />
+            <SolidColorBrush x:Key="HkCard" Color="#1A202C" />
+            <SolidColorBrush x:Key="HkCardHover" Color="#222A38" />
+            <SolidColorBrush x:Key="HkBorder" Color="#2B3444" />
+            <SolidColorBrush x:Key="HkText" Color="#E8ECF4" />
+            <SolidColorBrush x:Key="HkTextSecondary" Color="#95A0B4" />
+            <SolidColorBrush x:Key="HkAccent" Color="#4F8CFF" />
+            <SolidColorBrush x:Key="HkAccentHover" Color="#6AA0FF" />
+            <SolidColorBrush x:Key="HkAccentPressed" Color="#3B75E0" />
+            <SolidColorBrush x:Key="HkAccentDisabled" Color="#2E4A78" />
+            <SolidColorBrush x:Key="HkAccentSoft" Color="#22345C" />
+            <SolidColorBrush x:Key="HkSuccess" Color="#22C55E" />
+            <SolidColorBrush x:Key="HkWarning" Color="#F59E0B" />
+            <SolidColorBrush x:Key="HkDanger" Color="#EF4444" />
+            <SolidColorBrush x:Key="HkDangerBg" Color="#3A1A1A" />
+            <SolidColorBrush x:Key="HkDangerHover" Color="#4A2020" />
+            <SolidColorBrush x:Key="HkDangerPressed" Color="#5B2727" />
+            <SolidColorBrush x:Key="HkDangerText" Color="#FCA5A5" />
+            <SolidColorBrush x:Key="HkDangerBorder" Color="#7F1D1D" />
+            <SolidColorBrush x:Key="HkSecondaryHover" Color="#2A3445" />
+            <SolidColorBrush x:Key="HkSecondaryPressed" Color="#344055" />
+            <SolidColorBrush x:Key="HkNavHover" Color="#1D2534" />
+            <SolidColorBrush x:Key="HkNavPressed" Color="#252F42" />
+            <SolidColorBrush x:Key="HkDisabledText" Color="#8490A5" />
+            <SolidColorBrush x:Key="HkInput" Color="#121826" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#DDE3ED" />
+            <SolidColorBrush x:Key="HkBackground" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="HkSidebar" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="HkCard" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="HkCardHover" Color="#F1F5FB" />
+            <SolidColorBrush x:Key="HkBorder" Color="#DDE3ED" />
+            <SolidColorBrush x:Key="HkText" Color="#141A24" />
+            <SolidColorBrush x:Key="HkTextSecondary" Color="#5B6678" />
+            <SolidColorBrush x:Key="HkAccent" Color="#2563EB" />
+            <SolidColorBrush x:Key="HkAccentHover" Color="#1D4FD7" />
+            <SolidColorBrush x:Key="HkAccentPressed" Color="#1E40AF" />
+            <SolidColorBrush x:Key="HkAccentDisabled" Color="#A9C1F5" />
+            <SolidColorBrush x:Key="HkAccentSoft" Color="#DBE8FF" />
+            <SolidColorBrush x:Key="HkSuccess" Color="#16A34A" />
+            <SolidColorBrush x:Key="HkWarning" Color="#D97706" />
+            <SolidColorBrush x:Key="HkDanger" Color="#DC2626" />
+            <SolidColorBrush x:Key="HkDangerBg" Color="#FEE2E2" />
+            <SolidColorBrush x:Key="HkDangerHover" Color="#FECACA" />
+            <SolidColorBrush x:Key="HkDangerPressed" Color="#FCA5A5" />
+            <SolidColorBrush x:Key="HkDangerText" Color="#B91C1C" />
+            <SolidColorBrush x:Key="HkDangerBorder" Color="#FCA5A5" />
+            <SolidColorBrush x:Key="HkSecondaryHover" Color="#E4EAF4" />
+            <SolidColorBrush x:Key="HkSecondaryPressed" Color="#D4DEEC" />
+            <SolidColorBrush x:Key="HkNavHover" Color="#EEF2F8" />
+            <SolidColorBrush x:Key="HkNavPressed" Color="#E1E8F2" />
+            <SolidColorBrush x:Key="HkDisabledText" Color="#98A2B3" />
+            <SolidColorBrush x:Key="HkInput" Color="#F7F9FC" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <Style x:Key="HkCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource HkCard}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HkBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style x:Key="HkPageTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource HkText}" />
+    </Style>
+    <Style x:Key="HkSectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource HkText}" />
+    </Style>
+    <Style x:Key="HkCaption" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource HkTextSecondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="HkBody" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource HkText}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 自绘模板：悬停 / 按下用固定的主题色，不再回落到 WinUI 默认的浅灰按钮底色，避免点击时“光闪” -->
+    <Style x:Key="HkPrimaryButton" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource HkAccent}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="RootBorder" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HkAccentHover}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HkAccentPressed}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HkAccentDisabled}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="White" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter x:Name="ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="HkSecondaryButton" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource HkCardHover}" />
+        <Setter Property="Foreground" Value="{ThemeResource HkText}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HkBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="RootBorder" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HkSecondaryHover}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HkSecondaryPressed}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.5" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter x:Name="ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="HkDangerButton" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource HkDangerBg}" />
+        <Setter Property="Foreground" Value="{ThemeResource HkDangerText}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HkDangerBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="RootBorder" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HkDangerHover}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HkDangerPressed}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.5" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter x:Name="ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="HkNavButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource HkText}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="RootBorder" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.82" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.64" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.45" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter x:Name="ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="HkBadge" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource HkAccentSoft}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,2" />
+    </Style>
+    <Style x:Key="HkTextBox" TargetType="TextBox">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{ThemeResource HkInput}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HkBorder}" />
+    </Style>
+    <Style x:Key="HkListItem" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource HkCard}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HkBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+</ResourceDictionary>

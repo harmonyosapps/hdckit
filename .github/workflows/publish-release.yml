@@ -9,9 +9,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: publish-release
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,8 +25,8 @@ jobs:
       - name: Download release files
         run: |
           set -euo pipefail
-          curl -L --fail --retry 5 --retry-delay 3 -o /tmp/hdckit-2.2.3-win-x64.zip "https://aka.doubaocdn.com/s/PvyoAUGpUB"
-          curl -L --fail --retry 5 --retry-delay 3 -o /tmp/hdckit-2.2.3-source.zip "https://aka.doubaocdn.com/s/NMJZJaFpaA"
+          curl -4 --http1.1 -L --fail --connect-timeout 20 --max-time 600 --retry 3 --retry-delay 5 -o /tmp/hdckit-2.2.3-win-x64.zip -w "win: %{http_code} %{size_download} bytes in %{time_total}s\n" "https://aka.doubaocdn.com/s/PvyoAUGpUB"
+          curl -4 --http1.1 -L --fail --connect-timeout 20 --max-time 600 --retry 3 --retry-delay 5 -o /tmp/hdckit-2.2.3-source.zip -w "source: %{http_code} %{size_download} bytes in %{time_total}s\n" "https://aka.doubaocdn.com/s/NMJZJaFpaA"
           ls -lh /tmp/hdckit-2.2.3-*.zip
 
       - name: Import source and docs

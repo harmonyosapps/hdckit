@@ -1,0 +1,72 @@
+name: Publish hdckit release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download release files
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 5 --retry-delay 3 -o /tmp/hdckit-2.2.3-win-x64.zip "https://aka.doubaocdn.com/s/PvyoAUGpUB"
+          curl -L --fail --retry 5 --retry-delay 3 -o /tmp/hdckit-2.2.3-source.zip "https://aka.doubaocdn.com/s/NMJZJaFpaA"
+          ls -lh /tmp/hdckit-2.2.3-*.zip
+
+      - name: Import source and docs
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/hdckit-src
+          mkdir -p /tmp/hdckit-src
+          unzip -q /tmp/hdckit-2.2.3-source.zip -d /tmp/hdckit-src
+          cp -a /tmp/hdckit-src/HoKit.WinUI/. .
+          cat > .gitignore <<'EOF'
+          bin/
+          obj/
+          dist/
+          .vs/
+          *.user
+          EOF
+          if ! grep -q "github.com/harmonyosapps/hdckit" README.md; then
+            printf '\n## GitHub\n\n- 仓库：https://github.com/harmonyosapps/hdckit\n- 发布包（Releases）：https://github.com/harmonyosapps/hdckit/releases\n' >> README.md
+          fi
+
+      - name: Commit imported source
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Import hdckit 2.2.3 source"
+            git push origin HEAD:main
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v2.2.3 >/dev/null 2>&1; then
+            gh release upload v2.2.3 /tmp/hdckit-2.2.3-win-x64.zip /tmp/hdckit-2.2.3-source.zip --clobber
+          else
+            gh release create v2.2.3 \
+              --title "hdckit 2.2.3" \
+              --notes "hdckit 2.2.3 单文件版发布。下载 hdckit-2.2.3-win-x64.zip 解压后运行 hdckit.exe；hdckit-2.2.3-source.zip 为完整源码包（含外置 Assets 资源）。" \
+              /tmp/hdckit-2.2.3-win-x64.zip \
+              /tmp/hdckit-2.2.3-source.zip
+          fi

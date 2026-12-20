@@ -1,0 +1,53 @@
+name: publish-hdckit-2.2.4
+on:
+  push:
+    paths:
+      - .github/workflows/publish-224.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artifacts
+        run: |
+          curl -L --fail --retry 3 -o /tmp/hdckit-2.2.4-win-x64.zip "https://aka.doubaocdn.com/s/VfDjUGHTCq"
+          curl -L --fail --retry 3 -o /tmp/hdckit-2.2.4-source.zip "https://aka.doubaocdn.com/s/WzaSJLii2f"
+          ls -lh /tmp/hdckit-2.2.4-*.zip
+      - name: Sync source from archive
+        run: |
+          rm -rf /tmp/hdckit-src && mkdir -p /tmp/hdckit-src
+          unzip -q /tmp/hdckit-2.2.4-source.zip -d /tmp/hdckit-src
+          cp /tmp/hdckit-src/HoKit.WinUI/README.md README.md
+          rm -rf src
+          cp -a /tmp/hdckit-src/HoKit.WinUI/src ./src
+      - name: Commit source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A README.md src
+          git diff --cached --quiet || git commit -m "release: hdckit 2.2.4 source"
+          git push
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > /tmp/notes.md <<'EOF'
+          ## hdckit 2.2.4
+
+          ### 网页分享投屏修复与补全
+          - 修复网页分享内点击二维码 / 按钮时重复弹出 ContentDialog 导致的 COMException；二维码改为分享对话框内联显示（QRCoder 本机离线生成）。
+          - 补全设备组同屏（最多 3 台同时展示，可在网页端勾选切换与控制目标选择）、观看权限（完整控制 / 仅查看只读）、链接有效期（15 分钟 / 1 小时 / 8 小时 / 24 小时 / 不过期）、最大观看人数。
+          - 开启需要主机确认后，浏览器进入待审批状态，桌面端弹出独立置顶审批窗口（高分屏自适应，显示来源地址 / 浏览器 / 排队数量），支持允许、拒绝、关闭窗口视为拒绝、超时自动拒绝。
+          - 重写响应式网页观看端：等待审批、拒绝、超时、过期与断线重试状态明确，修复拒绝后自动重连死循环及重连失败卡住；支持触控、滑动、按键、旋转、文字输入与全屏。
+          - 设置页新增默认观看权限与默认有效期；新增防火墙放行按钮；改进局域网地址选择；修正网页端粘贴按钮样式与观看端断开日志。
+          - 已通过 Release 编译、协议层测试与真实 Chromium（Edge Headless）联调验证。
+
+          ### 下载
+          - hdckit-2.2.4-win-x64.zip：单文件 hdckit.exe + 外置 Assets 目录
+          - hdckit-2.2.4-source.zip：完整源码
+          EOF
+          gh release view v2.2.4 >/dev/null 2>&1 || gh release create v2.2.4 --target main --title "hdckit 2.2.4" --notes-file /tmp/notes.md
+          gh release upload v2.2.4 /tmp/hdckit-2.2.4-win-x64.zip /tmp/hdckit-2.2.4-source.zip --clobber
+          gh release view v2.2.4 --json tagName,assets,url

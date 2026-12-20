@@ -367,7 +367,7 @@ public sealed class InspectPage : Page
         if (path == null) return;
         var obj = new
         {
-            generatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), tool = "hdckit WinUI 3 v2.2.3",
+            generatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), tool = "hdckit WinUI 3 v2.2.4",
             file = info.FilePath, format = info.Format, size = info.FileSize, uncompressedSize = info.UncompressedSize, fileCount = info.FileCount, sha256 = info.Sha256,
             bundleName = info.BundleName, appName = info.AppName, vendor = info.Vendor, versionName = info.VersionName, versionCode = info.VersionCode,
             minApiVersion = info.MinApiVersion, targetApiVersion = info.TargetApiVersion, deviceTypes = info.DeviceTypes, debug = info.Debug, bundleType = info.BundleType,

@@ -6,6 +6,8 @@ using HoKit.WinUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using QRCoder;
 
 namespace HoKit.WinUI.Views;
 
@@ -451,55 +453,162 @@ public sealed class DevicesPage : Page
             sessions = CastingService.Shared.Sessions.Where(s => s.IsStarted).ToList();
             if (sessions.Count == 0) return;
         }
-        var groupBox = Kit.Input("默认分组", "分组名称");
-        groupBox.Width = 220;
-        var maxBox = Kit.Input("32", "最大观看人数", false); maxBox.Width = 110;
-        var approvalToggle = new CheckBox { Content = "需要审批后才能观看", Foreground = Kit.B("HkText"), IsChecked = SettingsService.Current.Settings.WebCasting.RequireApproval };
-        var urlBox = Kit.Input("", "分享链接"); urlBox.IsReadOnly = true; urlBox.Width = 430;
+
+        var pref = SettingsService.Current.Settings.WebCasting;
+        var targetSession = sessions.FirstOrDefault(s => s.Serial == d.Serial);
+        var sessionChecks = new List<(CastSession session, CheckBox cb)>();
+        var sessionPanel = new StackPanel { Spacing = 2 };
+        foreach (var s in sessions)
+        {
+            var cb = new CheckBox
+            {
+                Content = $"{s.DeviceName} · {(s.IsH264 ? "H.264" : "JPEG")} · {s.Width}×{s.Height}",
+                Foreground = Kit.B("HkText"),
+                IsChecked = targetSession != null ? s.Serial == targetSession.Serial : true,
+                Tag = s
+            };
+            sessionChecks.Add((s, cb));
+            sessionPanel.Children.Add(cb);
+        }
+
+        string[] expiryLabels = { "15 分钟", "1 小时", "8 小时", "24 小时", "不过期" };
+        double[] expiryHours = { 0.25, 1, 8, 24, 0 };
+        int expiryIndex = 2;
+        double bestDiff = double.MaxValue;
+        for (int i = 0; i < expiryHours.Length; i++)
+        {
+            double diff = Math.Abs(expiryHours[i] - pref.DefaultExpiresHours);
+            if (diff < bestDiff) { bestDiff = diff; expiryIndex = i; }
+        }
+
+        int[] timeoutValues = { 10, 20, 30, 60, 120 };
+        int timeoutIndex = 3;
+        int bestTimeoutDiff = int.MaxValue;
+        for (int i = 0; i < timeoutValues.Length; i++)
+        {
+            int diff = Math.Abs(timeoutValues[i] - pref.ApprovalTimeoutSec);
+            if (diff < bestTimeoutDiff) { bestTimeoutDiff = diff; timeoutIndex = i; }
+        }
+
+        var groupBox = Kit.Input("默认分组", "分组名称"); groupBox.Width = 210;
+        var maxBox = Kit.Input((pref.MaxViewers <= 0 ? 32 : pref.MaxViewers).ToString(), "1-100"); maxBox.Width = 100;
+        var permissionCombo = Kit.Combo(new[] { "完整控制（可触控、按键、文字输入）", "仅查看（只读）" }, pref.AllowControl ? 0 : 1); permissionCombo.Width = 290;
+        var expiryCombo = Kit.Combo(expiryLabels, expiryIndex); expiryCombo.Width = 120;
+        var timeoutCombo = Kit.Combo(timeoutValues.Select(v => $"{v} 秒"), timeoutIndex); timeoutCombo.Width = 110;
+        var approvalToggle = new CheckBox { Content = "需要主机确认连接（外部浏览器打开时弹窗审批）", Foreground = Kit.B("HkText"), IsChecked = pref.RequireApproval };
+        var urlBox = Kit.Input("", "启动后显示分享链接"); urlBox.IsReadOnly = true;
+        var altText = Kit.Cap("");
         var stateText = new TextBlock { Text = "未启动", FontSize = 12, Foreground = Kit.B("HkTextSecondary"), TextWrapping = TextWrapping.Wrap };
+        var firewallText = Kit.Cap("");
         var viewersPanel = new StackPanel { Spacing = 4 };
         var pendingPanel = new StackPanel { Spacing = 4 };
-        var body = new StackPanel { Spacing = 8, Width = 560 };
-        body.Children.Add(Kit.Cap($"将分享 {sessions.Count} 个进行中的投屏会话：{string.Join("、", sessions.Select(s => s.DeviceName))}"));
-        body.Children.Add(Kit.Row(8, groupBox, maxBox));
-        body.Children.Add(approvalToggle);
-        var startBtn = Kit.Primary("启动网页分享", async () =>
+        var qrImage = new Image { Width = 210, Height = 210, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left };
+        var qrCaption = Kit.Cap("用手机或平板扫描上方二维码打开分享页面（二维码本机离线生成，不需要外网）。");
+        var qrPanel = new StackPanel { Spacing = 6, Visibility = Visibility.Collapsed, Children = { qrImage, qrCaption } };
+
+        var body = new StackPanel { Spacing = 9, Width = 590 };
+        body.Children.Add(Kit.Cap("可勾选 1 台或多台正在投屏的设备：单台为普通网页观看；多台自动启用设备组同屏（最多 3 台上墙，可在网页端切换控制目标）。"));
+        body.Children.Add(Kit.Col(4, Kit.Cap("要分享的投屏设备"), sessionPanel));
+        body.Children.Add(Kit.WrapRow(10,
+            Kit.Col(2, Kit.Cap("分组名称"), groupBox),
+            Kit.Col(2, Kit.Cap("最大观看人数"), maxBox)));
+        body.Children.Add(Kit.WrapRow(10,
+            Kit.Col(2, Kit.Cap("观看端权限"), permissionCombo),
+            Kit.Col(2, Kit.Cap("链接有效期"), expiryCombo)));
+        body.Children.Add(Kit.WrapRow(10,
+            approvalToggle,
+            Kit.Col(2, Kit.Cap("审批超时"), timeoutCombo)));
+
+        Button? startBtn = null;
+        startBtn = Kit.Primary("启动网页分享", null);
+        _ = startBtn.ButtonAsync(async () =>
         {
-            if (WebShareService.Shared.IsRunning) { Ui.Toast("网页分享已在运行"); return; }
+            var selected = sessionChecks.Where(x => x.cb.IsChecked == true).Select(x => x.session).ToList();
+            if (selected.Count == 0) { Ui.Warn("请至少勾选一台投屏设备"); return; }
+            int max = Math.Clamp(int.TryParse(maxBox.Text, out var m) ? m : 32, 1, CapabilityService.Current.MaxSessions);
+            bool requireApproval = approvalToggle.IsChecked == true;
+            int timeout = timeoutValues[Math.Clamp(timeoutCombo.SelectedIndex, 0, timeoutValues.Length - 1)];
+            bool allowControl = permissionCombo.SelectedIndex == 0;
+            double expires = expiryHours[Math.Clamp(expiryCombo.SelectedIndex, 0, expiryHours.Length - 1)];
+            SettingsService.Current.Update(s =>
+            {
+                s.WebCasting.RequireApproval = requireApproval;
+                s.WebCasting.MaxViewers = max;
+                s.WebCasting.ApprovalTimeoutSec = timeout;
+                s.WebCasting.AllowControl = allowControl;
+                s.WebCasting.DefaultExpiresHours = expires;
+            });
             try
             {
-                int max = Math.Clamp(int.TryParse(maxBox.Text, out var m) ? m : 32, 1, CapabilityService.Current.MaxSessions);
-                var url = await WebShareService.Shared.StartAsync(sessions, groupBox.Text, approvalToggle.IsChecked == true, max);
+                var url = await WebShareService.Shared.StartAsync(selected, groupBox.Text, requireApproval, max, allowControl, expires, true);
                 urlBox.Text = url;
-                RefreshWebViewers(stateText, viewersPanel, pendingPanel);
+                qrPanel.Visibility = Visibility.Collapsed;
+                firewallText.Text = "";
+                RefreshWebWebShare(stateText, viewersPanel, pendingPanel);
+                var urls = WebShareService.Shared.ShareUrls;
+                altText.Text = urls.Count > 1 ? "其他可用地址：" + string.Join("  ｜  ", urls.Where(u => u != url)) : "";
                 Ui.Success("网页分享已启动");
             }
             catch (Exception ex) { stateText.Text = "启动失败：" + ex.Message; Ui.Error(ex.Message); }
         });
-        var stopBtn = Kit.Btn("停止分享", async () => { await WebShareService.Shared.StopAsync(); urlBox.Text = ""; RefreshWebViewers(stateText, viewersPanel, pendingPanel); Ui.Toast("网页分享已停止"); });
-        body.Children.Add(Kit.Row(8, startBtn, stopBtn,
-            Kit.Btn("复制链接", () => { if (urlBox.Text != "") { Ui.CopyText(urlBox.Text); Ui.Success("已复制分享链接"); } }),
-            Kit.Btn("浏览器打开", () => { if (urlBox.Text != "") Ui.OpenUrl(urlBox.Text); }),
-            Kit.Btn("二维码…", async () => { if (urlBox.Text != "") await ShowQrFallbackAsync(urlBox.Text); else Ui.Warn("请先启动分享"); })));
+        var stopBtn = Kit.Btn("停止分享", null);
+        _ = stopBtn.ButtonAsync(async () =>
+        {
+            await WebShareService.Shared.StopAsync();
+            urlBox.Text = ""; altText.Text = ""; firewallText.Text = "";
+            qrPanel.Visibility = Visibility.Collapsed;
+            RefreshWebWebShare(stateText, viewersPanel, pendingPanel);
+            Ui.Toast("网页分享已停止");
+        });
+        var copyBtn = Kit.Btn("复制链接", () =>
+        {
+            if (string.IsNullOrEmpty(urlBox.Text)) { Ui.Warn("请先启动网页分享"); return; }
+            Ui.CopyText(urlBox.Text); Ui.Success("已复制分享链接");
+        });
+        var openBtn = Kit.Btn("浏览器打开", () =>
+        {
+            if (string.IsNullOrEmpty(urlBox.Text)) { Ui.Warn("请先启动网页分享"); return; }
+            Ui.OpenUrl(urlBox.Text);
+        });
+        var qrBtn = Kit.Btn("二维码", () =>
+        {
+            if (string.IsNullOrEmpty(urlBox.Text)) { Ui.Warn("请先启动网页分享"); return; }
+            var bmp = CreateQrBitmap(urlBox.Text);
+            if (bmp == null) { Ui.Warn("二维码生成失败，请直接复制链接"); return; }
+            qrImage.Source = bmp;
+            qrPanel.Visibility = qrPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        });
+        var firewallBtn = Kit.Btn("放行防火墙", null, tip: "添加到 Windows 防火墙入站规则，允许局域网访问当前分享端口");
+        _ = firewallBtn.ButtonAsync(async () =>
+        {
+            if (!WebShareService.Shared.IsRunning) { Ui.Warn("请先启动网页分享"); return; }
+            firewallText.Text = "正在请求管理员权限放行端口…";
+            var (ok, msg) = await FirewallUtil.AllowTcpPortAsync(WebShareService.Shared.Port);
+            firewallText.Text = msg;
+            if (ok) Ui.Success(msg); else Ui.Warn(msg);
+        });
+        body.Children.Add(Kit.WrapRow(8, startBtn, stopBtn, copyBtn, openBtn, qrBtn, firewallBtn));
         body.Children.Add(urlBox);
+        body.Children.Add(altText);
         body.Children.Add(stateText);
+        body.Children.Add(firewallText);
+        body.Children.Add(qrPanel);
         body.Children.Add(Kit.Section("待审批请求"));
         body.Children.Add(pendingPanel);
         body.Children.Add(Kit.Section("正在观看"));
         body.Children.Add(viewersPanel);
-        body.Children.Add(Kit.Cap("把链接（含访问令牌）发给同一局域网内的电脑/手机，浏览器打开即可观看并可触控操作；网页投屏已启用。"));
-        void OnChanged()
-        {
-            DispatcherQueue.TryEnqueue(() => RefreshWebViewers(stateText, viewersPanel, pendingPanel));
-        }
+        body.Children.Add(Kit.Cap("同一局域网内的电脑或手机用浏览器打开链接即可观看；若开启审批，电脑端会弹出“网页投屏连接请求”窗口（本对话框内也可审批）。若其他设备打不开，请点击“放行防火墙”或检查是否在同一 Wi-Fi/局域网。"));
+
+        void OnChanged() => DispatcherQueue.TryEnqueue(() => RefreshWebWebShare(stateText, viewersPanel, pendingPanel));
         WebShareService.Shared.ViewersChanged += OnChanged;
         WebShareService.Shared.PendingChanged += OnChanged;
         if (WebShareService.Shared.IsRunning && string.IsNullOrEmpty(urlBox.Text))
         {
             urlBox.Text = WebShareService.Shared.ShareUrl;
-            RefreshWebViewers(stateText, viewersPanel, pendingPanel);
+            RefreshWebWebShare(stateText, viewersPanel, pendingPanel);
         }
-        try { await Kit.ShowDialog("网页分享", body, "关闭", width: 600); }
+        else if (!WebShareService.Shared.IsRunning) RefreshWebWebShare(stateText, viewersPanel, pendingPanel);
+        try { await Kit.ShowDialog("网页分享", body, "关闭", width: 640); }
         finally
         {
             WebShareService.Shared.ViewersChanged -= OnChanged;
@@ -507,19 +616,31 @@ public sealed class DevicesPage : Page
         }
     }
 
-    private void RefreshWebViewers(TextBlock state, StackPanel viewers, StackPanel pending)
+    private void RefreshWebWebShare(TextBlock state, StackPanel viewers, StackPanel pending)
     {
         var svc = WebShareService.Shared;
-        state.Text = svc.IsRunning ? $"运行中 · 监听端口 {svc.Port} · 当前观看 {svc.ConnectedCount}/{svc.MaxViewers} 人 · 分组「{svc.GroupName}」" : "未启动";
+        if (svc.IsRunning)
+        {
+            string remain = svc.ExpiresAt.HasValue ? FormatRemain(svc.ExpiresAt.Value - DateTime.Now) : "不过期";
+            state.Text = $"运行中 · 监听 0.0.0.0:{svc.Port} · {(svc.IsGroupShare ? "设备组同屏" : "单设备")} · {(svc.AllowControl ? "完整控制" : "仅查看")} · 观看 {svc.ConnectedCount}/{svc.MaxViewers} 人 · {remain}";
+        }
+        else state.Text = "未启动";
         pending.Children.Clear();
         var pend = svc.Pending.ToList();
         if (pend.Count == 0) pending.Children.Add(Kit.Cap("暂无待审批请求"));
         foreach (var p in pend)
         {
             var p1 = p;
-            var row = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }, new ColumnDefinition { Width = GridLength.Auto } }, ColumnSpacing = 8 };
-            row.Children.Add(new TextBlock { Text = p1.Preview, FontSize = 12, Foreground = Kit.B("HkText"), TextWrapping = TextWrapping.Wrap });
-            var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var info = new TextBlock
+            {
+                Text = $"{p1.RemoteAddress} · {p1.DeviceName}\n{p1.UserAgent}\n发起于 {p1.CreatedAt:HH:mm:ss}",
+                FontSize = 12, Foreground = Kit.B("HkText"), TextWrapping = TextWrapping.Wrap
+            };
+            row.Children.Add(info);
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             btns.Children.Add(Kit.Primary("允许", () => svc.Approve(p1.Id)));
             btns.Children.Add(Kit.Danger("拒绝", () => svc.Deny(p1.Id)));
             Grid.SetColumn(btns, 1); row.Children.Add(btns);
@@ -531,23 +652,48 @@ public sealed class DevicesPage : Page
         foreach (var v in list)
         {
             var v1 = v;
-            var row = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }, new ColumnDefinition { Width = GridLength.Auto } }, ColumnSpacing = 8 };
-            row.Children.Add(new TextBlock { Text = $"{v1.RemoteAddress} · {v1.UserAgent} · 观看 {v1.DeviceName} · 连接于 {v1.ConnectedAt:HH:mm:ss}", FontSize = 12, Foreground = Kit.B("HkText"), TextWrapping = TextWrapping.Wrap });
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var info = new TextBlock
+            {
+                Text = $"{v1.RemoteAddress} · {v1.DeviceName} · {v1.UserAgent} · 连接于 {v1.ConnectedAt:HH:mm:ss} · 已发送 {Interlocked.Read(ref v1.FramesSent)} 帧",
+                FontSize = 12, Foreground = Kit.B("HkText"), TextWrapping = TextWrapping.Wrap
+            };
+            row.Children.Add(info);
             var kick = Kit.Danger("踢出", () => svc.Kick(v1.Id));
+            kick.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(kick, 1); row.Children.Add(kick);
             viewers.Children.Add(row);
         }
     }
 
-    private async Task ShowQrFallbackAsync(string url)
+    private static string FormatRemain(TimeSpan t)
     {
-        // 使用在线二维码图片接口生成可扫描的二维码（网络不可用时提示复制链接）
-        var qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=" + Uri.EscapeDataString(url);
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(Kit.Cap("用手机扫描下方二维码即可打开分享页面（二维码由在线服务生成，需可访问外网）："));
-        panel.Children.Add(new TextBlock { Text = url, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = Kit.B("HkText"), IsTextSelectionEnabled = true });
-        panel.Children.Add(Kit.Btn("在浏览器中打开二维码图片", () => Ui.OpenUrl(qrUrl)));
-        await Kit.ShowDialog("分享二维码", panel, "关闭", width: 520);
+        if (t.TotalSeconds <= 0) return "已过期";
+        if (t.TotalHours >= 1) return $"剩余 {(int)t.TotalHours} 小时 {t.Minutes} 分";
+        if (t.TotalMinutes >= 1) return $"剩余 {(int)t.TotalMinutes} 分 {t.Seconds} 秒";
+        return $"剩余 {Math.Max(0, t.Seconds)} 秒";
+    }
+
+    private static BitmapImage? CreateQrBitmap(string text)
+    {
+        try
+        {
+            using var generator = new QRCodeGenerator();
+            using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
+            var png = new PngByteQRCode(data).GetGraphic(10);
+            Directory.CreateDirectory(ToolLocator.DataDir);
+            string path = Path.Combine(ToolLocator.DataDir, "share_qr.png");
+            File.WriteAllBytes(path, png);
+            var bmp = new BitmapImage { CreateOptions = BitmapCreateOptions.IgnoreImageCache, UriSource = new Uri(path) };
+            return bmp;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("WebShare", "二维码生成失败：" + ex.Message);
+            return null;
+        }
     }
 
     // ---------------- 扩展服务（设备卡片入口） ----------------

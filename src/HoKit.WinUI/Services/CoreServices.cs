@@ -411,29 +411,41 @@ public static class NetUtil
         l.Stop();
         return port;
     }
-    public static List<string> GetLocalIPv4()
+    public static List<string> GetLocalIPv4Addresses()
     {
-        var list = new List<string>();
+        var scored = new List<(string ip, int score)>();
         try
         {
             foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
                 if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
-                foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
+                var props = ni.GetIPProperties();
+                bool hasGateway = props.GatewayAddresses.Any(g => g.Address != null && g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
+                string name = (ni.Name + " " + ni.Description).ToLowerInvariant();
+                bool virtualNic = name.Contains("vethernet") || name.Contains("wsl") || name.Contains("hyper-v") || name.Contains("virtualbox") || name.Contains("vmware") || name.Contains("docker") || name.Contains("loopback") || name.Contains("tap-windows") || name.Contains("zerotier");
+                foreach (var ua in props.UnicastAddresses)
                 {
-                    if (ua.Address.AddressFamily == AddressFamily.InterNetwork)
-                    {
-                        var ip = ua.Address.ToString();
-                        if (!ip.StartsWith("127.") && !ip.StartsWith("169.254.")) list.Add(ip);
-                    }
+                    if (ua.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    string ip = ua.Address.ToString();
+                    if (ip.StartsWith("127.") || ip.StartsWith("169.254.")) continue;
+                    int score = 0;
+                    if (hasGateway) score += 100;
+                    if (ip.StartsWith("192.168.")) score += 40;
+                    else if (ip.StartsWith("10.")) score += 30;
+                    else if (ip.StartsWith("172.")) score += 25;
+                    if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet || ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211) score += 20;
+                    if (virtualNic) score -= 90;
+                    scored.Add((ip, score));
                 }
             }
         }
         catch { }
-        return list.Distinct().ToList();
+        return scored.OrderByDescending(x => x.score).Select(x => x.ip).Distinct().ToList();
     }
-    public static string PrimaryLocalIp() => GetLocalIPv4().FirstOrDefault() ?? "127.0.0.1";
+    public static List<string> GetLocalIPv4() => GetLocalIPv4Addresses();
+    public static string PrimaryLocalIp() => GetLocalIPv4Addresses().FirstOrDefault() ?? "127.0.0.1";
     public static bool IsPortOpen(string host, int port, int timeoutMs = 500)
     {
         try { using var c = new TcpClient(); var t = c.ConnectAsync(host, port); return t.Wait(timeoutMs) && c.Connected; }

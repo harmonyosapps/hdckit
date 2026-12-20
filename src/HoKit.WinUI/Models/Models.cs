@@ -68,6 +68,8 @@ public sealed class WebCastingPreferences
     public int ApprovalTimeoutSec { get; set; } = 60;
     public int Port { get; set; } = 0;
     public int MaxViewers { get; set; } = 32;
+    public bool AllowControl { get; set; } = true;
+    public double DefaultExpiresHours { get; set; } = 8;
 }
 
 public sealed class HidPreferences

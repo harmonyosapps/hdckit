@@ -592,7 +592,7 @@ public sealed class CastWindow : Window
     {
         if (!WebShareService.Shared.IsSharing(_session.Serial)) return;
         long now = Environment.TickCount64;
-        if (now - Interlocked.Read(ref _lastWebShareTick) < 150) return;
+        if (now - Interlocked.Read(ref _lastWebShareTick) < 120) return;
         if (Interlocked.CompareExchange(ref _webShareBusy, 1, 0) != 0) return;
         Interlocked.Exchange(ref _lastWebShareTick, now);
         var serial = _session.Serial;
@@ -600,7 +600,7 @@ public sealed class CastWindow : Window
         {
             try
             {
-                var jpeg = await EncodeBgraToJpegAsync(bgra, w, h, 68, 720);
+                var jpeg = await EncodeBgraToJpegAsync(bgra, w, h, 72, 840);
                 if (jpeg != null && jpeg.Length > 0) WebShareService.Shared.SubmitJpegFrame(serial, jpeg);
             }
             catch { }

@@ -80,7 +80,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        AppLog.Info("App", "hdckit WinUI 启动，版本 2.2.3");
+        AppLog.Info("App", "hdckit WinUI 启动，版本 2.2.4");
         Main = new MainWindow();
         Main.Activate();
         if (StartupArgs.Contains("--cast-test")) _ = RunCastTestAsync();

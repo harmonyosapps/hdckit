@@ -9,7 +9,7 @@ namespace HoKit.WinUI.Views;
 public sealed class SettingsPage : Page
 {
     private TextBox _downloadDir = null!, _outputDir = null!, _hdcPath = null!, _captureDir = null!, _synergyName = null!;
-    private ComboBox _theme = null!, _openTarget = null!, _region = null!, _castMode = null!, _soVersion = null!, _wheelDir = null!, _logLevel = null!;
+    private ComboBox _theme = null!, _openTarget = null!, _region = null!, _castMode = null!, _soVersion = null!, _wheelDir = null!, _logLevel = null!, _webPermission = null!, _webExpiry = null!;
     private TextBox _castFps = null!, _castBitrate = null!, _castScale = null!, _webMax = null!, _webPort = null!, _webTimeout = null!, _syncPort = null!;
     private CheckBox _cleanupHdc = null!, _minimizeTray = null!, _mouseDefault = null!, _webApproval = null!, _clipSync = null!, _boundsRemember = null!, _recordAudio = null!, _startMinimized = null!, _alwaysOnTop = null!, _forceRepush = null!;
     private TextBlock _status = null!;
@@ -73,9 +73,12 @@ public sealed class SettingsPage : Page
         _webMax = Kit.Input("32", "1-100"); _webMax.Width = 90;
         _webPort = Kit.Input("0", "0 = 自动分配"); _webPort.Width = 120;
         _webTimeout = Kit.Input("60", "秒"); _webTimeout.Width = 90;
+        _webPermission = Kit.Combo(new[] { "完整控制（可触控、按键、输入）", "仅查看（只读）" }, 0);
+        _webExpiry = Kit.Combo(new[] { "15 分钟", "1 小时", "8 小时", "24 小时", "不过期" }, 2);
         root.Children.Add(Kit.Card(Kit.Col(8, Kit.Section("网页分享（WebCasting）"),
             Kit.Cap($"网页投屏已启用，最大观看人数上限 {caps.MaxSessions}。"),
             Kit.WrapRow(10, _webApproval),
+            Kit.WrapRow(12, Kit.Col(2, Kit.Cap("默认观看权限"), _webPermission), Kit.Col(2, Kit.Cap("默认链接有效期"), _webExpiry)),
             Kit.WrapRow(12, Kit.Col(2, Kit.Cap("最大观看人数"), _webMax), Kit.Col(2, Kit.Cap("服务端口（0 自动）"), _webPort), Kit.Col(2, Kit.Cap("审批超时（秒）"), _webTimeout)))));
 
         // 跨端协同
@@ -134,6 +137,8 @@ public sealed class SettingsPage : Page
         _wheelDir.SelectedIndex = s.Casting.WheelDirection < 0 ? 1 : 0;
         _mouseDefault.IsChecked = s.Casting.MouseModeDefault; _boundsRemember.IsChecked = s.Casting.BoundsRemember; _recordAudio.IsChecked = s.Casting.RecordAudio; _forceRepush.IsChecked = s.Casting.ForceRepushSo;
         _webApproval.IsChecked = s.WebCasting.RequireApproval; _webMax.Text = s.WebCasting.MaxViewers.ToString(); _webPort.Text = s.WebCasting.Port.ToString(); _webTimeout.Text = s.WebCasting.ApprovalTimeoutSec.ToString();
+        _webPermission.SelectedIndex = s.WebCasting.AllowControl ? 0 : 1;
+        _webExpiry.SelectedIndex = s.WebCasting.DefaultExpiresHours switch { 0 => 4, <= 0.5 => 0, <= 1.5 => 1, <= 12 => 2, <= 48 => 3, _ => 4 };
         _synergyName.Text = s.SynergyPcName; _syncPort.Text = "45889"; _clipSync.IsChecked = s.ClipboardSyncEnabled;
         _cleanupHdc.IsChecked = s.CleanupHdcOnExit; _minimizeTray.IsChecked = s.MinimizeToTray; _startMinimized.IsChecked = s.StartMinimized; _alwaysOnTop.IsChecked = s.AlwaysOnTop;
     }
@@ -149,6 +154,8 @@ public sealed class SettingsPage : Page
             int webMax = Math.Clamp(int.TryParse(_webMax.Text, out var wm) ? wm : 32, 1, caps.MaxSessions);
             int webPort = Math.Clamp(int.TryParse(_webPort.Text, out var wp) ? wp : 0, 0, 65535);
             int webTimeout = Math.Clamp(int.TryParse(_webTimeout.Text, out var wt) ? wt : 60, 5, 600);
+            double[] webExpiryValues = { 0.25, 1, 8, 24, 0 };
+            double webExpiry = webExpiryValues[Math.Clamp(_webExpiry.SelectedIndex, 0, webExpiryValues.Length - 1)];
             var s = SettingsService.Current.Settings;
             SettingsService.Current.Update(x =>
             {
@@ -164,6 +171,7 @@ public sealed class SettingsPage : Page
                 x.Casting.MouseModeDefault = _mouseDefault.IsChecked == true; x.Casting.BoundsRemember = _boundsRemember.IsChecked == true;
                 x.Casting.RecordAudio = _recordAudio.IsChecked == true; x.Casting.ForceRepushSo = _forceRepush.IsChecked == true;
                 x.WebCasting.RequireApproval = _webApproval.IsChecked == true; x.WebCasting.MaxViewers = webMax; x.WebCasting.Port = webPort; x.WebCasting.ApprovalTimeoutSec = webTimeout;
+                x.WebCasting.AllowControl = _webPermission.SelectedIndex == 0; x.WebCasting.DefaultExpiresHours = webExpiry;
                 x.SynergyPcName = _synergyName.Text.Trim(); x.ClipboardSyncEnabled = _clipSync.IsChecked == true;
                 x.CleanupHdcOnExit = _cleanupHdc.IsChecked == true; x.MinimizeToTray = _minimizeTray.IsChecked == true;
                 x.StartMinimized = _startMinimized.IsChecked == true; x.AlwaysOnTop = _alwaysOnTop.IsChecked == true;

@@ -88,6 +88,9 @@ public sealed partial class MainWindow : Window
 
         DeviceService.Shared.Changed += UpdateStatus;
         CastingService.Shared.SessionsChanged += UpdateStatus;
+        WebShareService.Shared.PendingChanged += () => DispatcherQueue.TryEnqueue(WebShareApprovalWindow.Sync);
+        WebShareService.Shared.ViewersChanged += () => DispatcherQueue.TryEnqueue(UpdateStatus);
+        WebShareService.Shared.StateChanged += () => DispatcherQueue.TryEnqueue(() => { UpdateStatus(); WebShareApprovalWindow.Sync(); });
         Timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         Timer.Tick += async (_, _) =>
         {
@@ -238,7 +241,9 @@ public sealed partial class MainWindow : Window
         var list = DeviceService.Shared.Devices;
         int usb = list.Count(d => !d.IsWifi), wifi = list.Count(d => d.IsWifi);
         StatusDevices.Text = $"设备 {list.Count} 台（USB {usb} · Wi-Fi {wifi}）";
-        StatusCast.Text = $"投屏中 {CastingService.Shared.ActiveCount} 路";
+        StatusCast.Text = WebShareService.Shared.IsRunning
+            ? $"投屏中 {CastingService.Shared.ActiveCount} 路 · 网页分享 {WebShareService.Shared.ConnectedCount} 人"
+            : $"投屏中 {CastingService.Shared.ActiveCount} 路";
     }
 
     public void ShowToast(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)

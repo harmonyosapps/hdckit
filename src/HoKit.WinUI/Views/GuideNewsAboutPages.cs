@@ -124,7 +124,7 @@ public sealed class AboutPage : Page
         }
         catch { }
         var title = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-        title.Children.Add(Kit.Row(8, new TextBlock { Text = "hdckit", FontSize = 30, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = Kit.B("HkText") }, Kit.Pill("v2.2.3"), Kit.Pill("WinUI 3 原生重写版", "#22C55E", "#163A23")));
+        title.Children.Add(Kit.Row(8, new TextBlock { Text = "hdckit", FontSize = 30, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = Kit.B("HkText") }, Kit.Pill("v2.2.4"), Kit.Pill("WinUI 3 原生重写版", "#22C55E", "#163A23")));
         title.Children.Add(Kit.Cap("HarmonyOS 设备投屏与工具箱 · 原生 C# / WinUI 3 · .NET 8 · x64 · Microsoft.WindowsAppSDK 1.8"));
         title.Children.Add(Kit.Body("在原版 HoKit v2.1.2（Electron + Vue）的功能基础上完整重写为原生 WinUI 3 桌面程序：保留核心设备投屏与工具能力。"));
         Grid.SetColumn(title, 1); head.Children.Add(title);
@@ -179,7 +179,7 @@ public sealed class AboutPage : Page
         var caps = CapabilityService.Current;
         sb.AppendLine("=== hdckit 诊断信息 ===");
         sb.AppendLine("时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-        sb.AppendLine("版本：hdckit v2.2.3 WinUI 3 原生重写版（x64）");
+        sb.AppendLine("版本：hdckit v2.2.4 WinUI 3 原生重写版（x64）");
         sb.AppendLine("OS：" + Environment.OSVersion + " | .NET " + Environment.Version + " | 64位=" + Environment.Is64BitOperatingSystem);
         sb.AppendLine($"功能：{caps.Tier} | fps {caps.MaxFps} | bitrate {caps.MaxBitrate / 1_000_000}Mbps | scale {caps.MaxScale} | sessions {caps.MaxSessions} | FullIme {caps.EnableFullIme} | Audio {caps.EnableAudio} | WebCasting {caps.EnableWebCasting} | cacheExpired {caps.CacheExpired}");
         sb.AppendLine("HDC：" + ToolLocator.HdcPath + " 存在=" + File.Exists(ToolLocator.HdcPath) + " 版本=" + DeviceService.Shared.HdcVersion);

@@ -42,7 +42,7 @@ public sealed class HuaweiAccountService
 {
     public static HuaweiAccountService Shared { get; } = new();
 
-    private const string UserAgent = "hdckit/2.2.3";
+    private const string UserAgent = "hdckit/2.2.4";
     private const string OpenUserInfoUrl = "https://account.cloud.huawei.com/rest.php?nsp_svc=GOpen.User.getInfo";
     private const int LoginTimeoutMs = 5 * 60 * 1000;
     private static readonly HttpClient Http = CreateHttp();

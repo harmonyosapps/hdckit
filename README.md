@@ -1,4 +1,4 @@
-# hdckit 2.2.3 — WinUI 3 原生桌面版
+# hdckit 2.2.4 — WinUI 3 原生桌面版
 
 将原 Electron + Vue 桌面端 HoKit v2.1.2 重写为原生 C# / WinUI 3 桌面程序（Windows 10 1809+，x64），现更名为 **hdckit**；应用仓库、华为调试证书 `hokit_debug`、随包移动端组件 `hokit.hap` 等来源于 HoKit 的外部名称保持不变。
 
@@ -23,7 +23,7 @@
 
 
 
-* **设备投屏**：HDC 设备发现（USB / 无线调试）、设备卡片操作、JPEG（UITest）与 H.264（scrcpy + h2c gRPC）两种投屏、独立投屏窗口、触控 / 鼠标 / 滚轮 / 键盘 / 文本输入、旋转、截图与 MJPEG AVI 录屏、手机音频回传到电脑扬声器播放（PCM /waveOut，工具栏 “声音” 开关）、网页分享（HTTP + WebSocket 实时观看与触控、审批，H.264 会话按节拍缩放编码为 JPEG 推送）、HAP 一键安装 / 卸载 / 启动。H.264 gRPC 客户端会自动回复 HTTP/2 SETTINGS ACK，修复约 60 秒被服务端 `settings_timeout` GOAWAY 断开的问题；画面静止时编码器停帧属于正常现象，15 秒无变化只请求 IDR、60 秒标记 idle，绝不因此切断连接；只有 gRPC 流真正断开才重建 gRPC（先 onEnd 重置编码会话，流稳定 350ms 即视为重连成功），设备端 scrcpy 进程确实退出时才重启服务。
+* **设备投屏**：HDC 设备发现（USB / 无线调试）、设备卡片操作、JPEG（UITest）与 H.264（scrcpy + h2c gRPC）两种投屏、独立投屏窗口、触控 / 鼠标 / 滚轮 / 键盘 / 文本输入、旋转、截图与 MJPEG AVI 录屏、手机音频回传到电脑扬声器播放（PCM /waveOut，工具栏 “声音” 开关）、网页分享（HTTP + WebSocket 实时观看与触控；支持单设备或最多 3 台设备组同屏观看、网页端切换同屏设备与控制目标；完整控制 / 仅查看只读；链接 15 分钟 / 1 小时 / 8 小时 / 24 小时 / 不过期；需要主机确认时独立置顶审批窗口允许 / 拒绝并支持超时自动拒绝；内置离线二维码；H.264 会话按节拍缩放编码为 JPEG 推送）、HAP 一键安装 / 卸载 / 启动。H.264 gRPC 客户端会自动回复 HTTP/2 SETTINGS ACK，修复约 60 秒被服务端 `settings_timeout` GOAWAY 断开的问题；画面静止时编码器停帧属于正常现象，15 秒无变化只请求 IDR、60 秒标记 idle，绝不因此切断连接；只有 gRPC 流真正断开才重建 gRPC（先 onEnd 重置编码会话，流稳定 350ms 即视为重连成功），设备端 scrcpy 进程确实退出时才重启服务。
 
 * **跨端协同**：局域网 UDP 45888 发现 + HTTP 45889 配对 / 推送 / 拉取 / HMAC-SHA256 签名，剪贴板同步与暂存架；在保留原局域网协议的同时新增 HDC 剪贴板桥接 —— 可将 PC 剪贴板 / 手输文字写入所有已连接手机的剪贴板或直接粘贴到当前输入框，也可读取手机剪贴板，支持自动同步开关。
 
@@ -77,7 +77,7 @@ cd src\HoKit.WinUI
 dotnet build HoKit.WinUI.csproj -c Release -p:Platform=x64
 ```
 
-产物在 `src\HoKit.WinUI\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64\`，直接运行 `hdckit.exe`（自包含，无需安装 .NET 或 Windows App SDK 运行时）。首次构建会从 NuGet 还原 `Microsoft.WindowsAppSDK`、`Microsoft.Windows.SDK.BuildTools`、`System.Security.Cryptography.Pkcs`。
+产物在 `src\HoKit.WinUI\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64\`，直接运行 `hdckit.exe`（自包含，无需安装 .NET 或 Windows App SDK 运行时）。首次构建会从 NuGet 还原 `Microsoft.WindowsAppSDK`、`Microsoft.Windows.SDK.BuildTools`、`System.Security.Cryptography.Pkcs`、`QRCoder`。
 
 发布单个 exe（自包含压缩，`Assets` 外置目录保持原样）：
 
@@ -94,6 +94,18 @@ dotnet publish HoKit.WinUI.csproj -c Release -r win-x64 --self-contained true -p
 ```
 hdckit.exe --smoke-pages
 ```
+
+## 2.2.4 更新（网页分享投屏修复与补全）
+
+* **修复网页分享点击二维码 / 按钮报错**：移除在已打开的分享 `ContentDialog` 内再次调用 `ShowDialog` 的逻辑，二维码改为分享对话框内联展开；同时修复分享对话框按钮点击时的未等待任务提醒。新增 `QRCoder` 本机离线生成二维码。
+
+* **补全分享能力**：支持同时勾选多台正在投屏的设备进行设备组同屏（最多 3 台上墙，网页端可勾选切换并选择控制目标）；新增观看权限（完整控制 / 仅查看只读）、链接有效期（15 分钟 / 1 小时 / 8 小时 / 24 小时 / 不过期）、最大观看人数；只读模式下网页隐藏控制栏，服务端拒绝触控 / 按键 / 文字输入并返回 `control-denied`。设置页新增默认观看权限与默认有效期。
+
+* **审批功能真正生效**：启用 “需要主机确认连接” 后，浏览器连接先收到待审批状态，桌面端弹出独立置顶审批窗口（显示来源地址、浏览器标识、设备与排队数量，高分屏自适应），可允许 / 拒绝；关闭窗口视为拒绝，超时自动拒绝；即使分享对话框已关闭也会弹窗。
+
+* **网页端体验与稳定性**：重写响应式观看页（等待审批、被拒绝、超时、过期、断线重试状态明确；修复拒绝后自动重连死循环，以及重连失败卡在 “第 1 次” 的问题）；支持触控、滑动、返回 / 桌面 / 多任务 / 音量按键、旋转、文字输入、剪贴板粘贴回退与全屏；支持多网卡时列出全部可用局域网地址；新增 “放行防火墙” 按钮（`netsh` 添加入站规则，需管理员权限时触发 UAC）；修复粘贴按钮在网页端的默认样式异常；修正观看端正常关闭时的 WARN 日志。
+
+* **验证**：Release 编译 0 错误；协议层与真实 Chromium（Edge Headless）联调通过：审批弹窗前置状态、允许后双设备同屏出帧、切换控制目标 / 滑动 / 按键 / 文字 / 旋转送达、同屏设备池勾选切换、仅查看隐藏控制栏、拒绝与超时拦截、断线重连上限后给出重试按钮、链接到期自动过期停止。
 
 ## 2.2.3 更新（设备连接优先协议 v2 + 单文件 exe 发布）
 
@@ -168,7 +180,3 @@ hdckit.exe --smoke-pages
 * 应用解析页中的 “应用改包” 标签页目前为占位说明，未实现重打包。
 
 * 按修改指南移除原版广告、联网更新检查、自动检查更新按钮与关于弹窗。
-## GitHub
-
-- 仓库：https://github.com/harmonyosapps/hdckit
-- 发布包（Releases）：https://github.com/harmonyosapps/hdckit/releases
